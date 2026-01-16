@@ -1,0 +1,56 @@
+version: '3.9'
+
+services:
+  db:
+    build: ./db
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - platform-net
+
+  api:
+    build: ./api
+    depends_on:
+      - db
+      - mail
+    environment:
+      DB_HOST: db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: platform
+    networks:
+      - platform-net
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build: ./frontend
+    networks:
+      - platform-net
+    ports:
+      - "88:88"
+
+  mail:
+    build: ./mail
+    networks:
+      - platform-net
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  reverse-proxy:
+    build: ./reverse-proxy
+    depends_on:
+      - frontend
+      - api
+    networks:
+      - platform-net
+    ports:
+      - "90:90"
+
+volumes:
+  db-data:
+
+networks:
+  platform-net:
+    driver: bridge

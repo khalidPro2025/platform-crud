@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Plateforme CRUD</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+    <h1>Plateforme Web CRUD</h1>
+    <p>Interface Frontend – Notifications Mail intégrées</p>
+</header>
+<main>
+    <h2>Liste des Items</h2>
+    <div id="items"></div>
+</main>
+<footer>
+    © 2026 — Plateforme CRUD | Docker Microservices
+</footer>
+<script>
+fetch('http://api:8000/items/')
+  .then(res => res.json())
+  .then(data => {
+    const container = document.getElementById('items');
+    data.forEach(item => {
+      const div = document.createElement('div');
+      div.innerHTML = `<strong>${item.name}</strong>: ${item.description}`;
+      container.appendChild(div);
+    });
+  });
+</script>
+</body>
+</html>

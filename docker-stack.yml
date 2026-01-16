@@ -1,0 +1,79 @@
+version: "3.9"
+
+services:
+  db:
+    image: platform-db:latest
+    build: ./db
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    networks:
+      - platform-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  api:
+    image: platform-api:latest
+    build: ./api
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_DB: platform
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    depends_on:
+      - db
+    networks:
+      - platform-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  frontend:
+    image: platform-frontend:latest
+    build: ./frontend
+    depends_on:
+      - api
+    networks:
+      - platform-net
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  mail:
+    image: platform-mail:latest
+    build: ./mail
+    networks:
+      - platform-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  reverse-proxy:
+    image: platform-reverse-proxy:latest
+    build: ./reverse-proxy
+    ports:
+      - "90:90"
+    depends_on:
+      - frontend
+      - api
+    networks:
+      - platform-net
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+networks:
+  platform-net:
+    driver: overlay
+
+volumes:
+  db-data:
