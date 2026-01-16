@@ -1,13 +1,16 @@
 #!/bin/bash
-# Script professionnel pour déployer platform-crud sur GitHub
+# Script professionnel pour déployer platform-crud sur GitHub via SSH
 
 # ==========================
 # CONFIGURATION
 # ==========================
-GITHUB_USER="khalidPro2025"      # Remplace par ton nom d'utilisateur GitHub
-REPO_NAME="platform-crud"               # Nom du repo GitHub
-BRANCH="main"                           # Branche par défaut
+GITHUB_USER="khalidPro2025"      # Ton nom d'utilisateur GitHub
+REPO_NAME="platform-crud"        # Nom du repo GitHub
+BRANCH="main"                    # Branche par défaut
 COMMIT_MESSAGE="Initial commit - platform-crud"
+
+# URL SSH pour GitHub
+SSH_URL="git@github.com:$GITHUB_USER/$REPO_NAME.git"
 
 # ==========================
 # FONCTIONS
@@ -20,7 +23,10 @@ function check_command {
 # VÉRIFICATION DES COMMANDES
 # ==========================
 check_command git
-check_command curl
+check_command ssh
+
+# Vérifie si la clé SSH fonctionne
+ssh -T git@github.com 2>/dev/null | grep -q "successfully authenticated" || echo "Attention : vérifie ta clé SSH GitHub !"
 
 # ==========================
 # INITIALISATION DU DÉPÔT LOCAL
@@ -47,26 +53,16 @@ echo "Création du commit..."
 git commit -m "$COMMIT_MESSAGE"
 
 # ==========================
-# CRÉATION DU REPO GITHUB
+# AJOUT DU REMOTE ET PUSH
 # ==========================
-echo "Création du dépôt GitHub via API..."
-REPO_EXISTS=$(curl -s -o /dev/null -w "%{http_code}" \
-    -u "$GITHUB_USER" \
-    https://api.github.com/repos/$GITHUB_USER/$REPO_NAME)
-
-if [ "$REPO_EXISTS" -eq 404 ]; then
-    curl -s -u "$GITHUB_USER" https://api.github.com/user/repos -d "{\"name\":\"$REPO_NAME\"}" \
-    && echo "Dépôt GitHub créé avec succès."
+if git remote | grep -q origin; then
+    echo "Remote origin déjà configuré."
 else
-    echo "Le dépôt GitHub existe déjà."
+    echo "Ajout du remote SSH..."
+    git remote add origin $SSH_URL
 fi
 
-# ==========================
-# PUSH VERS GITHUB
-# ==========================
-echo "Ajout du remote et push..."
-git remote add origin https://github.com/$GITHUB_USER/$REPO_NAME.git 2>/dev/null
-git branch -M $BRANCH
+echo "Push vers GitHub..."
 git push -u origin $BRANCH
 
 echo "Déploiement terminé avec succès !"
